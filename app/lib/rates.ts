@@ -1,5 +1,13 @@
+import { cacheLife } from "next/cache";
+
 // A type describing our rates: currency code (text) -> rate (number)
 export type ExchangeRates = Record<string, number>;
+
+// What getRates gives back: the rates, plus when they were last updated
+export type RatesData = {
+  rates: ExchangeRates;
+  updatedAt: string;
+};
 
 // The parts of the rate service's reply that we use
 type RatesResponse = {
@@ -11,7 +19,12 @@ type RatesResponse = {
 const RATES_URL = "https://open.er-api.com/v6/latest/USD";
 
 // Download today's rates. Every rate is "how much of this currency for 1 USD"
-export async function getRates(): Promise<ExchangeRates> {
+export async function getRates(): Promise<RatesData> {
+  // Save the result and reuse it instead of downloading on every visit.
+  // "hours" = refresh in the background after about an hour.
+  "use cache";
+  cacheLife("hours");
+
   const response = await fetch(RATES_URL);
 
   if (!response.ok) {
@@ -24,5 +37,8 @@ export async function getRates(): Promise<ExchangeRates> {
     throw new Error("The exchange rate service returned an error");
   }
 
-  return data.rates;
+  return {
+    rates: data.rates,
+    updatedAt: data.time_last_update_utc,
+  };
 }

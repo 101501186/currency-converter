@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Currency } from "./lib/currencies";
 import type { ExchangeRates } from "./lib/rates";
 
 // Convert by going through USD: first to USD, then to the target currency
@@ -25,16 +26,19 @@ function formatMoney(value: number, currencyCode: string): string {
 // Props: the values this component receives from page.tsx
 type CurrencyConverterProps = {
   rates: ExchangeRates;
+  currencies: Currency[];
+  updatedAt: string;
 };
 
-export default function CurrencyConverter({ rates }: CurrencyConverterProps) {
+export default function CurrencyConverter({
+  rates,
+  currencies,
+  updatedAt,
+}: CurrencyConverterProps) {
   // State: values the page remembers and updates when they change
   const [amount, setAmount] = useState("1");
   const [fromCurrency, setFromCurrency] = useState("USD");
   const [toCurrency, setToCurrency] = useState("EUR");
-
-  // Every currency code in the rates, in A–Z order, for the dropdowns
-  const currencyCodes = Object.keys(rates).sort();
 
   // Turn the typed text into a number. "" or "abc" become NaN ("not a number")
   const amountNumber = parseFloat(amount);
@@ -71,9 +75,9 @@ export default function CurrencyConverter({ rates }: CurrencyConverterProps) {
             onChange={(event) => setFromCurrency(event.target.value)}
             className="w-full rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800"
           >
-            {currencyCodes.map((code) => (
-              <option key={code} value={code}>
-                {code}
+            {currencies.map((currency) => (
+              <option key={currency.code} value={currency.code}>
+                {currency.code} – {currency.name}
               </option>
             ))}
           </select>
@@ -89,9 +93,9 @@ export default function CurrencyConverter({ rates }: CurrencyConverterProps) {
             onChange={(event) => setToCurrency(event.target.value)}
             className="w-full rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800"
           >
-            {currencyCodes.map((code) => (
-              <option key={code} value={code}>
-                {code}
+            {currencies.map((currency) => (
+              <option key={currency.code} value={currency.code}>
+                {currency.code} – {currency.name}
               </option>
             ))}
           </select>
@@ -116,6 +120,19 @@ export default function CurrencyConverter({ rates }: CurrencyConverterProps) {
           <p className="text-lg">Enter an amount to convert</p>
         )}
       </div>
+
+      {/* Where the rates come from, and when they were updated */}
+      <p className="mt-4 text-center text-xs text-zinc-500">
+        Rates updated {updatedAt} ·{" "}
+        <a
+          href="https://www.exchangerate-api.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline"
+        >
+          Rates by ExchangeRate-API
+        </a>
+      </p>
     </div>
   );
 }
