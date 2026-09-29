@@ -1,26 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-// One list of currencies, used by both dropdowns
-const currencies = [
-  { code: "USD", name: "US Dollar" },
-  { code: "EUR", name: "Euro" },
-  { code: "GBP", name: "British Pound" },
-  { code: "JPY", name: "Japanese Yen" },
-];
-
-// A type describing our rates: currency code (text) -> rate (number)
-type ExchangeRates = Record<string, number>;
-
-// How much of each currency you get for 1 US dollar.
-// Made-up example numbers for now. Real rates come in Step 4.
-const ratesFromUSD: ExchangeRates = {
-  USD: 1,
-  EUR: 0.92,
-  GBP: 0.79,
-  JPY: 150,
-};
+import type { ExchangeRates } from "./lib/rates";
 
 // Convert by going through USD: first to USD, then to the target currency
 function convert(
@@ -41,18 +22,26 @@ function formatMoney(value: number, currencyCode: string): string {
   }).format(value);
 }
 
-export default function CurrencyConverter() {
+// Props: the values this component receives from page.tsx
+type CurrencyConverterProps = {
+  rates: ExchangeRates;
+};
+
+export default function CurrencyConverter({ rates }: CurrencyConverterProps) {
   // State: values the page remembers and updates when they change
   const [amount, setAmount] = useState("1");
   const [fromCurrency, setFromCurrency] = useState("USD");
   const [toCurrency, setToCurrency] = useState("EUR");
 
+  // Every currency code in the rates, in A–Z order, for the dropdowns
+  const currencyCodes = Object.keys(rates).sort();
+
   // Turn the typed text into a number. "" or "abc" become NaN ("not a number")
   const amountNumber = parseFloat(amount);
   const isValidAmount = !Number.isNaN(amountNumber);
 
-  const result = convert(amountNumber, fromCurrency, toCurrency, ratesFromUSD);
-  const rate = convert(1, fromCurrency, toCurrency, ratesFromUSD);
+  const result = convert(amountNumber, fromCurrency, toCurrency, rates);
+  const rate = convert(1, fromCurrency, toCurrency, rates);
 
   return (
     <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-sm dark:bg-zinc-900">
@@ -82,9 +71,9 @@ export default function CurrencyConverter() {
             onChange={(event) => setFromCurrency(event.target.value)}
             className="w-full rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800"
           >
-            {currencies.map((currency) => (
-              <option key={currency.code} value={currency.code}>
-                {currency.code} – {currency.name}
+            {currencyCodes.map((code) => (
+              <option key={code} value={code}>
+                {code}
               </option>
             ))}
           </select>
@@ -100,9 +89,9 @@ export default function CurrencyConverter() {
             onChange={(event) => setToCurrency(event.target.value)}
             className="w-full rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800"
           >
-            {currencies.map((currency) => (
-              <option key={currency.code} value={currency.code}>
-                {currency.code} – {currency.name}
+            {currencyCodes.map((code) => (
+              <option key={code} value={code}>
+                {code}
               </option>
             ))}
           </select>
