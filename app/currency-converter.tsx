@@ -40,6 +40,17 @@ export default function CurrencyConverter({
   const [fromCurrency, setFromCurrency] = useState("USD");
   const [toCurrency, setToCurrency] = useState("EUR");
 
+  // How many times the swap button has been clicked, used for the spin animation
+  const [swapCount, setSwapCount] = useState(0);
+
+  // Flip From and To. Both lines read the values from before the click,
+  // because state doesn't change until React redraws the page
+  function swapCurrencies() {
+    setFromCurrency(toCurrency);
+    setToCurrency(fromCurrency);
+    setSwapCount(swapCount + 1);
+  }
+
   // Turn the typed text into a number. "" or "abc" become NaN ("not a number")
   const amountNumber = parseFloat(amount);
   const isValidAmount = !Number.isNaN(amountNumber);
@@ -63,9 +74,9 @@ export default function CurrencyConverter({
         className="mb-4 w-full rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800"
       />
 
-      {/* From and To currencies, side by side */}
-      <div className="mb-6 flex gap-4">
-        <div className="flex-1">
+      {/* From and To currencies, side by side, with the swap button between */}
+      <div className="mb-6 flex items-end gap-2">
+        <div className="min-w-0 flex-1">
           <label className="mb-1 block text-sm font-medium" htmlFor="from">
             From
           </label>
@@ -83,7 +94,23 @@ export default function CurrencyConverter({
           </select>
         </div>
 
-        <div className="flex-1">
+        <button
+          type="button"
+          onClick={swapCurrencies}
+          aria-label="Swap currencies"
+          title="Swap currencies"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-300 text-lg transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+        >
+          {/* Turns another half circle on every click */}
+          <span
+            className="transition-transform duration-300 motion-reduce:transition-none"
+            style={{ transform: `rotate(${swapCount * 180}deg)` }}
+          >
+            ⇄
+          </span>
+        </button>
+
+        <div className="min-w-0 flex-1">
           <label className="mb-1 block text-sm font-medium" htmlFor="to">
             To
           </label>
