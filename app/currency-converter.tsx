@@ -18,10 +18,33 @@ function convert(
 
 // Show a number as money, e.g. 23.14 EUR -> "€23.14"
 function formatMoney(value: number, currencyCode: string): string {
-  return new Intl.NumberFormat("en-US", {
+  const normal = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: currencyCode,
-  }).format(value);
+  });
+
+  // How many decimals this currency normally uses (2 for USD, 0 for JPY)
+  const decimals = normal.resolvedOptions().maximumFractionDigits ?? 2;
+
+  // A tiny amount like ¥0.15 would round to "¥0", which looks broken.
+  // Show its first 2 meaningful digits instead
+  if (value !== 0 && Math.abs(value) < 10 ** -decimals) {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: currencyCode,
+      maximumSignificantDigits: 2,
+    }).format(value);
+  }
+
+  return normal.format(value);
+}
+
+// Show an exchange rate, e.g. 0.879241 -> "0.8792", 0.0000238 -> "0.00002381"
+function formatRate(rate: number): string {
+  return new Intl.NumberFormat(
+    "en-US",
+    rate >= 1 ? { maximumFractionDigits: 4 } : { maximumSignificantDigits: 4 },
+  ).format(rate);
 }
 
 // Props: the values this component receives from page.tsx
@@ -58,6 +81,12 @@ export default function CurrencyConverter({
   // An empty box isn't a mistake, so only show red errors for real problems
   const isEmpty = amount.trim() === "";
   const showError = !amountCheck.ok && !isEmpty;
+
+  // Safety net: if the rate service ever stops listing a selected currency,
+  // say so instead of showing NaN ("not a number")
+  const missingCurrency = [fromCurrency, toCurrency].find(
+    (code) => rates[code] === undefined,
+  );
 
   const rate = convert(1, fromCurrency, toCurrency, rates);
 
@@ -151,9 +180,14 @@ export default function CurrencyConverter({
         </div>
       </div>
 
-      {/* Result */}
-      <div className="rounded-lg bg-zinc-100 p-4 dark:bg-zinc-800">
-        {amountCheck.ok ? (
+      {/* Result. wrap-anywhere lets very long numbers wrap instead of spilling out */}
+      <div className="rounded-lg bg-zinc-100 p-4 wrap-anywhere dark:bg-zinc-800">
+        {missingCurrency ? (
+          <p className="text-lg text-red-600 dark:text-red-400">
+            Sorry, there’s no exchange rate for {missingCurrency} right now.
+            Please pick another currency.
+          </p>
+        ) : amountCheck.ok ? (
           <>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
               {formatMoney(amountCheck.value, fromCurrency)} =
@@ -165,7 +199,7 @@ export default function CurrencyConverter({
               )}
             </p>
             <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-              1 {fromCurrency} = {rate.toFixed(4)} {toCurrency}
+              1 {fromCurrency} = {formatRate(rate)} {toCurrency}
             </p>
           </>
         ) : (
