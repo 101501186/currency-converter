@@ -28,3 +28,30 @@ export function getCurrencyList(rates: ExchangeRates): Currency[] {
       name: extraNames[code] ?? currencyNames.of(code) ?? code,
     }));
 }
+
+// How well a currency matches the search: lower is better, null is no match
+function matchScore(currency: Currency, search: string): number | null {
+  const code = currency.code.toLowerCase();
+  const name = currency.name.toLowerCase();
+
+  if (code === search) return 0; // "cad" -> CAD
+  if (code.startsWith(search)) return 1; // "ca" -> CAD
+  if (name.split(" ").some((word) => word.startsWith(search))) return 2; // "pound" -> British Pound
+  if (name.includes(search)) return 3; // "ican" -> Mexican Peso
+  return null;
+}
+
+// Find currencies matching what the user typed, best matches first
+export function searchCurrencies(
+  currencies: Currency[],
+  query: string,
+): Currency[] {
+  const search = query.trim().toLowerCase();
+  if (search === "") return currencies;
+
+  return currencies
+    .map((currency) => ({ currency, score: matchScore(currency, search) }))
+    .filter((match) => match.score !== null)
+    .sort((a, b) => (a.score ?? 0) - (b.score ?? 0))
+    .map((match) => match.currency);
+}

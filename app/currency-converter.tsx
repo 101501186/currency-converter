@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import CurrencyPicker from "./currency-picker";
 import { checkAmount } from "./lib/amount";
 import { convert } from "./lib/convert";
 import type { Currency } from "./lib/currencies";
@@ -88,21 +89,13 @@ export default function CurrencyConverter({
       {/* From and To currencies, side by side, with the swap button between */}
       <div className="mb-6 flex items-end gap-2">
         <div className="min-w-0 flex-1">
-          <label className="mb-1 block text-sm font-medium" htmlFor="from">
-            From
-          </label>
-          <select
+          <CurrencyPicker
             id="from"
+            label="From"
             value={fromCurrency}
-            onChange={(event) => setFromCurrency(event.target.value)}
-            className="w-full rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800"
-          >
-            {currencies.map((currency) => (
-              <option key={currency.code} value={currency.code}>
-                {currency.code} – {currency.name}
-              </option>
-            ))}
-          </select>
+            currencies={currencies}
+            onChange={setFromCurrency}
+          />
         </div>
 
         <button
@@ -122,21 +115,13 @@ export default function CurrencyConverter({
         </button>
 
         <div className="min-w-0 flex-1">
-          <label className="mb-1 block text-sm font-medium" htmlFor="to">
-            To
-          </label>
-          <select
+          <CurrencyPicker
             id="to"
+            label="To"
             value={toCurrency}
-            onChange={(event) => setToCurrency(event.target.value)}
-            className="w-full rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800"
-          >
-            {currencies.map((currency) => (
-              <option key={currency.code} value={currency.code}>
-                {currency.code} – {currency.name}
-              </option>
-            ))}
-          </select>
+            currencies={currencies}
+            onChange={setToCurrency}
+          />
         </div>
       </div>
 
