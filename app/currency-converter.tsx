@@ -2,50 +2,10 @@
 
 import { useState } from "react";
 import { checkAmount } from "./lib/amount";
+import { convert } from "./lib/convert";
 import type { Currency } from "./lib/currencies";
+import { formatMoney, formatRate } from "./lib/format";
 import type { ExchangeRates } from "./lib/rates";
-
-// Convert by going through USD: first to USD, then to the target currency
-function convert(
-  amount: number,
-  from: string,
-  to: string,
-  rates: ExchangeRates,
-): number {
-  const amountInUSD = amount / rates[from];
-  return amountInUSD * rates[to];
-}
-
-// Show a number as money, e.g. 23.14 EUR -> "€23.14"
-function formatMoney(value: number, currencyCode: string): string {
-  const normal = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: currencyCode,
-  });
-
-  // How many decimals this currency normally uses (2 for USD, 0 for JPY)
-  const decimals = normal.resolvedOptions().maximumFractionDigits ?? 2;
-
-  // A tiny amount like ¥0.15 would round to "¥0", which looks broken.
-  // Show its first 2 meaningful digits instead
-  if (value !== 0 && Math.abs(value) < 10 ** -decimals) {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: currencyCode,
-      maximumSignificantDigits: 2,
-    }).format(value);
-  }
-
-  return normal.format(value);
-}
-
-// Show an exchange rate, e.g. 0.879241 -> "0.8792", 0.0000238 -> "0.00002381"
-function formatRate(rate: number): string {
-  return new Intl.NumberFormat(
-    "en-US",
-    rate >= 1 ? { maximumFractionDigits: 4 } : { maximumSignificantDigits: 4 },
-  ).format(rate);
-}
 
 // Props: the values this component receives from page.tsx
 type CurrencyConverterProps = {
