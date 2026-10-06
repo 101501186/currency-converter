@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { checkAmount } from "./lib/amount";
 import type { Currency } from "./lib/currencies";
 import type { ExchangeRates } from "./lib/rates";
 
@@ -51,11 +52,13 @@ export default function CurrencyConverter({
     setSwapCount(swapCount + 1);
   }
 
-  // Turn the typed text into a number. "" or "abc" become NaN ("not a number")
-  const amountNumber = parseFloat(amount);
-  const isValidAmount = !Number.isNaN(amountNumber);
+  // Check the typed text: either a usable number, or a message explaining why not
+  const amountCheck = checkAmount(amount);
 
-  const result = convert(amountNumber, fromCurrency, toCurrency, rates);
+  // An empty box isn't a mistake, so only show red errors for real problems
+  const isEmpty = amount.trim() === "";
+  const showError = !amountCheck.ok && !isEmpty;
+
   const rate = convert(1, fromCurrency, toCurrency, rates);
 
   return (
@@ -66,13 +69,32 @@ export default function CurrencyConverter({
       <label className="mb-1 block text-sm font-medium" htmlFor="amount">
         Amount
       </label>
-      <input
-        id="amount"
-        type="number"
-        value={amount}
-        onChange={(event) => setAmount(event.target.value)}
-        className="mb-4 w-full rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800"
-      />
+      <div className="mb-4">
+        <input
+          id="amount"
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="any"
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          aria-invalid={showError}
+          aria-describedby={showError ? "amount-error" : undefined}
+          className={`w-full rounded-lg border px-3 py-2 dark:bg-zinc-800 ${
+            showError
+              ? "border-red-500 dark:border-red-400"
+              : "border-zinc-300 dark:border-zinc-700"
+          }`}
+        />
+        {showError && (
+          <p
+            id="amount-error"
+            className="mt-1 text-sm text-red-600 dark:text-red-400"
+          >
+            {amountCheck.message}
+          </p>
+        )}
+      </div>
 
       {/* From and To currencies, side by side, with the swap button between */}
       <div className="mb-6 flex items-end gap-2">
@@ -131,20 +153,27 @@ export default function CurrencyConverter({
 
       {/* Result */}
       <div className="rounded-lg bg-zinc-100 p-4 dark:bg-zinc-800">
-        {isValidAmount ? (
+        {amountCheck.ok ? (
           <>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              {formatMoney(amountNumber, fromCurrency)} =
+              {formatMoney(amountCheck.value, fromCurrency)} =
             </p>
             <p className="text-2xl font-semibold">
-              {formatMoney(result, toCurrency)}
+              {formatMoney(
+                convert(amountCheck.value, fromCurrency, toCurrency, rates),
+                toCurrency,
+              )}
             </p>
             <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
               1 {fromCurrency} = {rate.toFixed(4)} {toCurrency}
             </p>
           </>
         ) : (
-          <p className="text-lg">Enter an amount to convert</p>
+          <p className="text-lg text-zinc-600 dark:text-zinc-400">
+            {isEmpty
+              ? "Enter an amount to convert"
+              : "Fix the amount above to see the result"}
+          </p>
         )}
       </div>
 
