@@ -57,9 +57,18 @@ export default function CurrencyConverter({
 
   const rate = convert(1, fromCurrency, toCurrency, rates);
 
+  // The converted amount as text, e.g. "€222.72" (null if the amount is invalid)
+  const result = amountCheck.ok
+    ? formatMoney(
+        convert(amountCheck.value, fromCurrency, toCurrency, rates),
+        toCurrency,
+      )
+    : null;
+
   return (
     // The card: see-through dark glass with a blurred background behind it
-    <div className="w-full max-w-lg rounded-3xl border border-border bg-surface p-6 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-8">
+    // [animation-delay:120ms] starts it just after the heading's animation
+    <div className="w-full max-w-lg rounded-3xl border border-border bg-surface p-6 shadow-2xl shadow-black/20 backdrop-blur-xl motion-safe:animate-rise motion-safe:[animation-delay:120ms] sm:p-8">
       {/* Amount */}
       <label className={labelClass} htmlFor="amount">
         Amount
@@ -103,7 +112,7 @@ export default function CurrencyConverter({
           onClick={swapCurrencies}
           aria-label="Swap currencies"
           title="Swap currencies"
-          className="mb-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-raised text-lg text-accent transition hover:border-accent hover:shadow-[0_0_20px_var(--glow)] focus-visible:ring-4 focus-visible:ring-accent-soft focus-visible:outline-none"
+          className="mb-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-raised text-lg text-accent transition hover:border-accent active:scale-90 hover:shadow-[0_0_20px_var(--glow)] focus-visible:ring-4 focus-visible:ring-accent-soft focus-visible:outline-none"
         >
           {/* Turns another half circle on every click */}
           <span
@@ -133,16 +142,18 @@ export default function CurrencyConverter({
             Sorry, there’s no exchange rate for {missingCurrency} right now.
             Please pick another currency.
           </p>
-        ) : amountCheck.ok ? (
+        ) : amountCheck.ok && result ? (
           <>
             <p className="font-mono text-sm text-muted tabular-nums">
               {formatMoney(amountCheck.value, fromCurrency)} =
             </p>
-            <p className="mt-1 font-mono text-4xl font-semibold tracking-tight text-accent tabular-nums">
-              {formatMoney(
-                convert(amountCheck.value, fromCurrency, toCurrency, rates),
-                toCurrency,
-              )}
+            <p
+              // A new key makes React replace the element, which replays
+              // the fade-in animation every time the result changes
+              key={result}
+              className="mt-1 font-mono text-4xl font-semibold tracking-tight text-accent tabular-nums motion-safe:animate-fade"
+            >
+              {result}
             </p>
             <p className="mt-4 inline-flex rounded-full bg-accent-soft px-3 py-1 font-mono text-xs text-accent tabular-nums">
               1 {fromCurrency} = {formatRate(rate)} {toCurrency}

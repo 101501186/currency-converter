@@ -1,9 +1,10 @@
 import type { ExchangeRates } from "./rates";
 
-// A currency for the dropdowns, e.g. { code: "CAD", name: "Canadian Dollar" }
+// A currency for the dropdowns, e.g. { code: "CAD", name: "Canadian Dollar", flag: "🇨🇦" }
 export type Currency = {
   code: string;
   name: string;
+  flag: string;
 };
 
 // Built into JavaScript: turns a code like "CAD" into "Canadian Dollar"
@@ -19,6 +20,27 @@ const extraNames: Record<string, string> = {
   TVD: "Tuvaluan Dollar",
 };
 
+// Currencies whose code doesn't start with today's country code
+const flagCountries: Record<string, string> = {
+  ANG: "CW", // Netherlands Antilles no longer exists; used in Curaçao
+};
+
+// Turn a currency code into a flag emoji, e.g. "CAD" -> 🇨🇦
+export function getFlag(code: string): string {
+  // Codes starting with X are shared by several countries (e.g. XOF, used
+  // across West Africa) or aren't national currencies at all (XDR)
+  if (code.startsWith("X")) return "🌐";
+
+  // Most currency codes start with the country's 2-letter code: CA + D
+  const country = flagCountries[code] ?? code.slice(0, 2);
+
+  // A flag emoji is two special "regional indicator" letters, which
+  // start at code point 0x1F1E6 (🇦). "C" + "A" become 🇨 + 🇦 = 🇨🇦
+  return [...country]
+    .map((letter) => String.fromCodePoint(0x1f1e6 + letter.charCodeAt(0) - 65))
+    .join("");
+}
+
 // Make the dropdown list from the rates, in A–Z order by code
 export function getCurrencyList(rates: ExchangeRates): Currency[] {
   return Object.keys(rates)
@@ -26,6 +48,7 @@ export function getCurrencyList(rates: ExchangeRates): Currency[] {
     .map((code) => ({
       code,
       name: extraNames[code] ?? currencyNames.of(code) ?? code,
+      flag: getFlag(code),
     }));
 }
 

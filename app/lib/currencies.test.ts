@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   type Currency,
+  getFlag,
   getPopularCurrencies,
   searchCurrencies,
 } from "./currencies";
 
 const currencies: Currency[] = [
-  { code: "CAD", name: "Canadian Dollar" },
-  { code: "EUR", name: "Euro" },
-  { code: "GBP", name: "British Pound" },
-  { code: "MXN", name: "Mexican Peso" },
-  { code: "USD", name: "US Dollar" },
+  { code: "CAD", name: "Canadian Dollar", flag: "🇨🇦" },
+  { code: "EUR", name: "Euro", flag: "🇪🇺" },
+  { code: "GBP", name: "British Pound", flag: "🇬🇧" },
+  { code: "MXN", name: "Mexican Peso", flag: "🇲🇽" },
+  { code: "USD", name: "US Dollar", flag: "🇺🇸" },
 ];
 
 // Just the codes, so the expected results are short to write
@@ -51,5 +52,26 @@ describe("getPopularCurrencies", () => {
     const popular = getPopularCurrencies(currencies).map((c) => c.code);
     // USD, EUR, GBP, CAD are popular; MXN isn't. JPY etc. are missing from the test list
     expect(popular).toEqual(["USD", "EUR", "GBP", "CAD"]);
+  });
+});
+
+describe("getFlag", () => {
+  it("uses the country at the start of the code", () => {
+    expect(getFlag("USD")).toBe("🇺🇸");
+    expect(getFlag("CAD")).toBe("🇨🇦");
+    expect(getFlag("JPY")).toBe("🇯🇵");
+  });
+
+  it("uses the EU flag for the euro", () => {
+    expect(getFlag("EUR")).toBe("🇪🇺");
+  });
+
+  it("uses a globe for shared currencies starting with X", () => {
+    expect(getFlag("XOF")).toBe("🌐");
+    expect(getFlag("XDR")).toBe("🌐");
+  });
+
+  it("handles special cases", () => {
+    expect(getFlag("ANG")).toBe("🇨🇼");
   });
 });

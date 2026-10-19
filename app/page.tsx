@@ -17,7 +17,8 @@ export default async function Home() {
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-4 py-12 sm:py-20">
-      <div className="mb-8 text-center">
+      {/* motion-safe: only animate if the visitor hasn't asked for less motion */}
+      <div className="mb-8 text-center motion-safe:animate-rise">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
           Convert currencies <span className="text-accent">instantly</span>
         </h1>

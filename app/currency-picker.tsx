@@ -38,7 +38,9 @@ export default function CurrencyPicker({
   const listRef = useRef<HTMLUListElement>(null);
 
   const selected = currencies.find((currency) => currency.code === value);
-  const selectedLabel = selected ? `${selected.code} – ${selected.name}` : value;
+  const selectedLabel = selected
+    ? `${selected.flag} ${selected.code} – ${selected.name}`
+    : value;
 
   // Before the user types, show popular currencies first, then everything
   const isSearching = query.trim() !== "";
@@ -153,7 +155,7 @@ export default function CurrencyPicker({
           // Stops the text box losing focus (and closing the list) when the
           // list or its scrollbar is clicked
           onMouseDown={(event) => event.preventDefault()}
-          className={`absolute z-20 mt-2 max-h-72 w-full min-w-60 overflow-y-auto rounded-xl border border-border bg-surface-raised p-1 shadow-2xl shadow-black/40 ${
+          className={`absolute z-20 mt-2 max-h-72 w-full min-w-60 origin-top overflow-y-auto rounded-xl border border-border bg-surface-raised p-1 shadow-2xl shadow-black/40 motion-safe:animate-pop ${
             align === "right" ? "right-0" : "left-0"
           }`}
         >
@@ -187,14 +189,20 @@ export default function CurrencyPicker({
                 }`}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="font-medium">{currency.code}</span>
+                  <span className="font-medium">
+                    {/* aria-hidden: screen readers would read "flag: Canada" */}
+                    <span aria-hidden="true" className="mr-2">
+                      {currency.flag}
+                    </span>
+                    {currency.code}
+                  </span>
                   {currency.code === value && (
                     <span aria-hidden="true" className="text-sm text-accent">
                       ✓
                     </span>
                   )}
                 </span>
-                <span className="block truncate text-xs text-muted">
+                <span className="block truncate pl-7 text-xs text-muted">
                   {currency.name}
                 </span>
               </li>
