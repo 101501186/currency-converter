@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { type Currency, searchCurrencies } from "./currencies";
+import {
+  type Currency,
+  getPopularCurrencies,
+  searchCurrencies,
+} from "./currencies";
 
 const currencies: Currency[] = [
   { code: "CAD", name: "Canadian Dollar" },
@@ -39,5 +43,13 @@ describe("searchCurrencies", () => {
 
   it("returns nothing when nothing matches", () => {
     expect(codes("zzz")).toEqual([]);
+  });
+});
+
+describe("getPopularCurrencies", () => {
+  it("returns popular currencies in popularity order", () => {
+    const popular = getPopularCurrencies(currencies).map((c) => c.code);
+    // USD, EUR, GBP, CAD are popular; MXN isn't. JPY etc. are missing from the test list
+    expect(popular).toEqual(["USD", "EUR", "GBP", "CAD"]);
   });
 });

@@ -121,6 +121,7 @@ export default function CurrencyConverter({
             value={toCurrency}
             currencies={currencies}
             onChange={setToCurrency}
+            align="right"
           />
         </div>
       </div>

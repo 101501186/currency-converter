@@ -55,3 +55,13 @@ export function searchCurrencies(
     .sort((a, b) => (a.score ?? 0) - (b.score ?? 0))
     .map((match) => match.currency);
 }
+
+// Commonly used currencies, shown at the top of the list before searching
+const POPULAR_CODES = ["USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "CNY", "INR"];
+
+// The popular currencies, in the order above, skipping any we don't have rates for
+export function getPopularCurrencies(currencies: Currency[]): Currency[] {
+  return POPULAR_CODES.map((code) =>
+    currencies.find((currency) => currency.code === code),
+  ).filter((currency) => currency !== undefined);
+}
