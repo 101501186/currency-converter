@@ -7,6 +7,12 @@ import { convert } from "./lib/convert";
 import type { Currency } from "./lib/currencies";
 import { formatMoney, formatRate } from "./lib/format";
 import type { ExchangeRates } from "./lib/rates";
+import {
+  fieldBorderClass,
+  fieldClass,
+  fieldErrorClass,
+  labelClass,
+} from "./lib/styles";
 
 // Props: the values this component receives from page.tsx
 type CurrencyConverterProps = {
@@ -52,14 +58,13 @@ export default function CurrencyConverter({
   const rate = convert(1, fromCurrency, toCurrency, rates);
 
   return (
-    <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-sm dark:bg-zinc-900">
-      <h1 className="mb-6 text-2xl font-semibold">Currency Converter</h1>
-
+    // The card: see-through dark glass with a blurred background behind it
+    <div className="w-full max-w-lg rounded-3xl border border-border bg-surface p-6 shadow-2xl shadow-black/20 backdrop-blur-xl sm:p-8">
       {/* Amount */}
-      <label className="mb-1 block text-sm font-medium" htmlFor="amount">
+      <label className={labelClass} htmlFor="amount">
         Amount
       </label>
-      <div className="mb-4">
+      <div className="mb-5">
         <input
           id="amount"
           type="number"
@@ -70,24 +75,19 @@ export default function CurrencyConverter({
           onChange={(event) => setAmount(event.target.value)}
           aria-invalid={showError}
           aria-describedby={showError ? "amount-error" : undefined}
-          className={`w-full rounded-lg border px-3 py-2 dark:bg-zinc-800 ${
-            showError
-              ? "border-red-500 dark:border-red-400"
-              : "border-zinc-300 dark:border-zinc-700"
-          }`}
+          // The [appearance:textfield] and [&::-webkit-...] parts hide the
+          // browser's up/down arrows. The arrow keys still work
+          className={`${fieldClass} ${showError ? fieldErrorClass : fieldBorderClass} font-mono text-2xl tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
         />
         {showError && (
-          <p
-            id="amount-error"
-            className="mt-1 text-sm text-red-600 dark:text-red-400"
-          >
+          <p id="amount-error" className="mt-2 text-sm text-danger">
             {amountCheck.message}
           </p>
         )}
       </div>
 
       {/* From and To currencies, side by side, with the swap button between */}
-      <div className="mb-6 flex items-end gap-2">
+      <div className="mb-6 flex items-end gap-3">
         <div className="min-w-0 flex-1">
           <CurrencyPicker
             id="from"
@@ -103,7 +103,7 @@ export default function CurrencyConverter({
           onClick={swapCurrencies}
           aria-label="Swap currencies"
           title="Swap currencies"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-300 text-lg transition hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+          className="mb-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-surface-raised text-lg text-accent transition hover:border-accent hover:shadow-[0_0_20px_var(--glow)] focus-visible:ring-4 focus-visible:ring-accent-soft focus-visible:outline-none"
         >
           {/* Turns another half circle on every click */}
           <span
@@ -127,29 +127,29 @@ export default function CurrencyConverter({
       </div>
 
       {/* Result. wrap-anywhere lets very long numbers wrap instead of spilling out */}
-      <div className="rounded-lg bg-zinc-100 p-4 wrap-anywhere dark:bg-zinc-800">
+      <div className="rounded-2xl border border-border bg-field p-5 wrap-anywhere">
         {missingCurrency ? (
-          <p className="text-lg text-red-600 dark:text-red-400">
+          <p className="text-lg text-danger">
             Sorry, there’s no exchange rate for {missingCurrency} right now.
             Please pick another currency.
           </p>
         ) : amountCheck.ok ? (
           <>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="font-mono text-sm text-muted tabular-nums">
               {formatMoney(amountCheck.value, fromCurrency)} =
             </p>
-            <p className="text-2xl font-semibold">
+            <p className="mt-1 font-mono text-4xl font-semibold tracking-tight text-accent tabular-nums">
               {formatMoney(
                 convert(amountCheck.value, fromCurrency, toCurrency, rates),
                 toCurrency,
               )}
             </p>
-            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="mt-4 inline-flex rounded-full bg-accent-soft px-3 py-1 font-mono text-xs text-accent tabular-nums">
               1 {fromCurrency} = {formatRate(rate)} {toCurrency}
             </p>
           </>
         ) : (
-          <p className="text-lg text-zinc-600 dark:text-zinc-400">
+          <p className="text-lg text-muted">
             {isEmpty
               ? "Enter an amount to convert"
               : "Fix the amount above to see the result"}
@@ -158,13 +158,13 @@ export default function CurrencyConverter({
       </div>
 
       {/* Where the rates come from, and when they were updated */}
-      <p className="mt-4 text-center text-xs text-zinc-500">
+      <p className="mt-5 text-center text-xs text-muted">
         Rates updated {updatedAt} ·{" "}
         <a
           href="https://www.exchangerate-api.com"
           target="_blank"
           rel="noopener noreferrer"
-          className="underline"
+          className="whitespace-nowrap underline decoration-border underline-offset-2 transition hover:text-accent"
         >
           Rates by ExchangeRate-API
         </a>

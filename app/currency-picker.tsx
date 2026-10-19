@@ -6,6 +6,7 @@ import {
   getPopularCurrencies,
   searchCurrencies,
 } from "./lib/currencies";
+import { fieldBorderClass, fieldClass, labelClass } from "./lib/styles";
 
 type CurrencyPickerProps = {
   id: string;
@@ -108,7 +109,7 @@ export default function CurrencyPicker({
 
   return (
     <div className="relative">
-      <label className="mb-1 block text-sm font-medium" htmlFor={id}>
+      <label className={labelClass} htmlFor={id}>
         {label}
       </label>
 
@@ -140,7 +141,7 @@ export default function CurrencyPicker({
         }}
         onKeyDown={handleKeyDown}
         onBlur={close}
-        className="w-full truncate rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800"
+        className={`${fieldClass} ${fieldBorderClass} truncate font-medium`}
       />
 
       {isOpen && (
@@ -152,12 +153,12 @@ export default function CurrencyPicker({
           // Stops the text box losing focus (and closing the list) when the
           // list or its scrollbar is clicked
           onMouseDown={(event) => event.preventDefault()}
-          className={`absolute z-10 mt-1 max-h-60 w-full min-w-56 overflow-y-auto rounded-lg border border-zinc-300 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-800 ${
+          className={`absolute z-20 mt-2 max-h-72 w-full min-w-60 overflow-y-auto rounded-xl border border-border bg-surface-raised p-1 shadow-2xl shadow-black/40 ${
             align === "right" ? "right-0" : "left-0"
           }`}
         >
           {options.length === 0 && (
-            <li role="presentation" className="px-3 py-2 text-sm text-zinc-500">
+            <li role="presentation" className="px-3 py-2 text-sm text-muted">
               No currencies match “{query}”
             </li>
           )}
@@ -181,19 +182,19 @@ export default function CurrencyPicker({
                 aria-selected={index === activeIndex}
                 onClick={() => choose(currency.code)}
                 onMouseMove={() => setActiveIndex(index)}
-                className={`cursor-pointer px-3 py-1.5 ${
-                  index === activeIndex ? "bg-zinc-100 dark:bg-zinc-700" : ""
+                className={`cursor-pointer rounded-lg px-3 py-2 ${
+                  index === activeIndex ? "bg-accent-soft" : ""
                 }`}
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-medium">{currency.code}</span>
                   {currency.code === value && (
-                    <span aria-hidden="true" className="text-sm">
+                    <span aria-hidden="true" className="text-sm text-accent">
                       ✓
                     </span>
                   )}
                 </span>
-                <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="block truncate text-xs text-muted">
                   {currency.name}
                 </span>
               </li>
@@ -211,7 +212,7 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
     <li
       role="presentation"
-      className="px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase"
+      className="px-3 pt-3 pb-1 text-[11px] font-semibold tracking-wider text-muted uppercase"
     >
       {children}
     </li>
