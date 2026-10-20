@@ -12,7 +12,10 @@ import { fieldBorderClass, fieldClass, labelClass } from "./lib/styles";
 type CurrencyPickerProps = {
   id: string;
   label: string;
-  value: string; // the selected currency code, e.g. "USD"
+  // The selected currency code, e.g. "USD". Leave it out for a plain
+  // search box with nothing selected (used to add currencies)
+  value?: string;
+  placeholder?: string; // grey hint text, shown when nothing is selected
   currencies: Currency[];
   onChange: (code: string) => void;
   // Which edge the list lines up with. "right" stops it going off-screen
@@ -28,6 +31,7 @@ export default function CurrencyPicker({
   id,
   label,
   value,
+  placeholder,
   currencies,
   onChange,
   align = "left",
@@ -48,7 +52,7 @@ export default function CurrencyPicker({
   const selected = currencies.find((currency) => currency.code === value);
   const selectedLabel = selected
     ? `${selected.flag} ${selected.code} – ${selected.name}`
-    : value;
+    : (value ?? "");
 
   // The sections of the list. While searching, just the matches.
   // Otherwise favourites, then popular, then everything (empty ones skipped)
@@ -162,7 +166,7 @@ export default function CurrencyPicker({
           }
           // While open, show what the user is typing. While closed, show the choice
           value={isOpen ? query : selectedLabel}
-          placeholder={selectedLabel}
+          placeholder={selectedLabel || placeholder}
           onFocus={open}
           onClick={() => {
             if (!isOpen) open();
@@ -176,25 +180,27 @@ export default function CurrencyPicker({
           onKeyDown={handleKeyDown}
           onBlur={close}
           // pr-11 leaves room on the right for the star button
-          className={`${fieldClass} ${fieldBorderClass} truncate pr-11 font-medium`}
+          className={`${fieldClass} ${fieldBorderClass} truncate font-medium ${value ? "pr-11" : ""}`}
         />
         {/* Favourite the selected currency. A real button, so keyboard and
             screen reader users can reach it with Tab */}
-        <button
-          type="button"
-          onClick={() => toggleFavourite(value)}
-          aria-label={
-            isFavourite(value)
-              ? `Remove ${value} from favourites`
-              : `Add ${value} to favourites`
-          }
-          title={isFavourite(value) ? "Remove from favourites" : "Add to favourites"}
-          className={`absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-lg transition hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
-            isFavourite(value) ? "text-accent" : "text-muted hover:text-accent"
-          }`}
-        >
-          <span aria-hidden="true">{isFavourite(value) ? "★" : "☆"}</span>
-        </button>
+        {value && (
+          <button
+            type="button"
+            onClick={() => toggleFavourite(value)}
+            aria-label={
+              isFavourite(value)
+                ? `Remove ${value} from favourites`
+                : `Add ${value} to favourites`
+            }
+            title={isFavourite(value) ? "Remove from favourites" : "Add to favourites"}
+            className={`absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-lg transition hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+              isFavourite(value) ? "text-accent" : "text-muted hover:text-accent"
+            }`}
+          >
+            <span aria-hidden="true">{isFavourite(value) ? "★" : "☆"}</span>
+          </button>
+        )}
       </div>
 
       {isOpen && (
