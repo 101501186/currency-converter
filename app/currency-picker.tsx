@@ -6,6 +6,7 @@ import {
   getPopularCurrencies,
   searchCurrencies,
 } from "./lib/currencies";
+import { toggleFavourite, useFavourites } from "./lib/favourites";
 import { fieldBorderClass, fieldClass, labelClass } from "./lib/styles";
 
 type CurrencyPickerProps = {
@@ -18,6 +19,9 @@ type CurrencyPickerProps = {
   // when the picker is on the right-hand side. The "?" makes it optional
   align?: "left" | "right";
 };
+
+// A titled section of the list, e.g. "Popular" and its currencies
+type Group = { title: string | null; currencies: Currency[] };
 
 // A text box you can type in to search, with a list of matching currencies
 export default function CurrencyPicker({
@@ -37,15 +41,41 @@ export default function CurrencyPicker({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
+  // Favourite codes, saved in the browser. Shared by both pickers
+  const favourites = useFavourites();
+  const isFavourite = (code: string) => favourites.includes(code);
+
   const selected = currencies.find((currency) => currency.code === value);
   const selectedLabel = selected
     ? `${selected.flag} ${selected.code} – ${selected.name}`
     : value;
 
-  // Before the user types, show popular currencies first, then everything
-  const isSearching = query.trim() !== "";
-  const popular = isSearching ? [] : getPopularCurrencies(currencies);
-  const options = [...popular, ...searchCurrencies(currencies, query)];
+  // The sections of the list. While searching, just the matches.
+  // Otherwise favourites, then popular, then everything (empty ones skipped)
+  function getGroups(search: string): Group[] {
+    if (search.trim() !== "") {
+      return [{ title: null, currencies: searchCurrencies(currencies, search) }];
+    }
+    const favouriteCurrencies = favourites
+      .map((code) => currencies.find((currency) => currency.code === code))
+      .filter((currency) => currency !== undefined);
+    return [
+      { title: "Favourites", currencies: favouriteCurrencies },
+      { title: "Popular", currencies: getPopularCurrencies(currencies) },
+      { title: "All currencies", currencies },
+    ].filter((group) => group.currencies.length > 0);
+  }
+
+  const groups = getGroups(query);
+  // One flat list of every option, for keyboard navigation
+  const options = groups.flatMap((group) => group.currencies);
+  // Which positions in that list start a new section, and its title
+  const headings = new Map<number, string>();
+  let position = 0;
+  for (const group of groups) {
+    if (group.title) headings.set(position, group.title);
+    position += group.currencies.length;
+  }
 
   const listId = `${id}-list`;
   const optionId = (index: number) => `${id}-option-${index}`;
@@ -70,7 +100,7 @@ export default function CurrencyPicker({
     setQuery("");
     setIsOpen(true);
     // Start on the current choice, so the list opens where you left off
-    const allOptions = [...getPopularCurrencies(currencies), ...currencies];
+    const allOptions = getGroups("").flatMap((group) => group.currencies);
     setActiveIndex(allOptions.findIndex((currency) => currency.code === value));
   }
 
@@ -115,36 +145,57 @@ export default function CurrencyPicker({
         {label}
       </label>
 
-      <input
-        ref={inputRef}
-        id={id}
-        type="text"
-        autoComplete="off"
-        // These tell screen readers this box controls a list of options
-        role="combobox"
-        aria-expanded={isOpen}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        aria-activedescendant={
-          hasActiveOption ? optionId(activeIndex) : undefined
-        }
-        // While open, show what the user is typing. While closed, show the choice
-        value={isOpen ? query : selectedLabel}
-        placeholder={selectedLabel}
-        onFocus={open}
-        onClick={() => {
-          if (!isOpen) open();
-        }}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setIsOpen(true);
-          // Highlight the best match, so pressing Enter picks it
-          setActiveIndex(0);
-        }}
-        onKeyDown={handleKeyDown}
-        onBlur={close}
-        className={`${fieldClass} ${fieldBorderClass} truncate font-medium`}
-      />
+      {/* relative: lets the star button sit inside the right end of the box */}
+      <div className="relative">
+        <input
+          ref={inputRef}
+          id={id}
+          type="text"
+          autoComplete="off"
+          // These tell screen readers this box controls a list of options
+          role="combobox"
+          aria-expanded={isOpen}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={
+            hasActiveOption ? optionId(activeIndex) : undefined
+          }
+          // While open, show what the user is typing. While closed, show the choice
+          value={isOpen ? query : selectedLabel}
+          placeholder={selectedLabel}
+          onFocus={open}
+          onClick={() => {
+            if (!isOpen) open();
+          }}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setIsOpen(true);
+            // Highlight the best match, so pressing Enter picks it
+            setActiveIndex(0);
+          }}
+          onKeyDown={handleKeyDown}
+          onBlur={close}
+          // pr-11 leaves room on the right for the star button
+          className={`${fieldClass} ${fieldBorderClass} truncate pr-11 font-medium`}
+        />
+        {/* Favourite the selected currency. A real button, so keyboard and
+            screen reader users can reach it with Tab */}
+        <button
+          type="button"
+          onClick={() => toggleFavourite(value)}
+          aria-label={
+            isFavourite(value)
+              ? `Remove ${value} from favourites`
+              : `Add ${value} to favourites`
+          }
+          title={isFavourite(value) ? "Remove from favourites" : "Add to favourites"}
+          className={`absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-lg transition hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+            isFavourite(value) ? "text-accent" : "text-muted hover:text-accent"
+          }`}
+        >
+          <span aria-hidden="true">{isFavourite(value) ? "★" : "☆"}</span>
+        </button>
+      </div>
 
       {isOpen && (
         <ul
@@ -167,15 +218,12 @@ export default function CurrencyPicker({
 
           {options.map((currency, index) => (
             // A Fragment groups elements without adding an extra one to the page.
-            // A currency can appear twice (Popular and All), so the position
-            // makes each key unique
+            // A currency can appear more than once (e.g. Favourites, Popular
+            // and All), so the position makes each key unique
             <Fragment key={`${index}-${currency.code}`}>
-              {/* Section headings, before the first item of each group */}
-              {popular.length > 0 && index === 0 && (
-                <SectionHeading>Popular</SectionHeading>
-              )}
-              {popular.length > 0 && index === popular.length && (
-                <SectionHeading>All currencies</SectionHeading>
+              {/* A section heading, if a new section starts here */}
+              {headings.has(index) && (
+                <SectionHeading>{headings.get(index)}</SectionHeading>
               )}
 
               <li
@@ -196,11 +244,32 @@ export default function CurrencyPicker({
                     </span>
                     {currency.code}
                   </span>
-                  {currency.code === value && (
-                    <span aria-hidden="true" className="text-sm text-accent">
-                      ✓
-                    </span>
-                  )}
+                  <span className="flex items-center gap-1">
+                    {currency.code === value && (
+                      <span aria-hidden="true" className="text-sm text-accent">
+                        ✓
+                      </span>
+                    )}
+                    {/* Quick star for mouse users. It's hidden from the keyboard
+                        and screen readers, who use the star in the text box */}
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      onClick={(event) => {
+                        // Don't also choose the currency
+                        event.stopPropagation();
+                        toggleFavourite(currency.code);
+                      }}
+                      className={`-my-1 rounded-md px-1.5 text-base transition hover:bg-accent-soft ${
+                        isFavourite(currency.code)
+                          ? "text-accent"
+                          : "text-muted/50 hover:text-accent"
+                      }`}
+                    >
+                      {isFavourite(currency.code) ? "★" : "☆"}
+                    </button>
+                  </span>
                 </span>
                 <span className="block truncate pl-7 text-xs text-muted">
                   {currency.name}

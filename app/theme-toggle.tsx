@@ -1,7 +1,24 @@
 "use client";
 
+import { useLayoutEffect } from "react";
+
 // Switches between the light and dark themes, and remembers the choice
 export default function ThemeToggle() {
+  // In development only, React can reset <html>'s attributes when it
+  // double-checks components, undoing the theme set by the script in
+  // layout.tsx. This puts it back before the page is drawn. In the live
+  // site it changes nothing. (Recommended by the Next.js docs)
+  useLayoutEffect(() => {
+    try {
+      const saved = localStorage.getItem("theme");
+      if (saved === "light" || saved === "dark") {
+        document.documentElement.dataset.theme = saved;
+      }
+    } catch {
+      // Storage blocked: keep the default theme
+    }
+  }, []);
+
   function toggleTheme() {
     const html = document.documentElement;
     const next = html.dataset.theme === "dark" ? "light" : "dark";
