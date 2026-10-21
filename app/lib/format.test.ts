@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney, formatRate } from "./format";
+import { formatMoney, formatRate, formatShortDate } from "./format";
 
 describe("formatMoney", () => {
   it("adds the currency symbol and 2 decimals for dollars", () => {
@@ -30,5 +30,19 @@ describe("formatRate", () => {
   it("shows 4 meaningful digits for small rates", () => {
     expect(formatRate(0.879241)).toBe("0.8792");
     expect(formatRate(0.0000238095)).toBe("0.00002381");
+  });
+});
+
+describe("formatShortDate", () => {
+  it("shows month and day", () => {
+    expect(formatShortDate("2026-10-14")).toBe("Oct 14");
+  });
+
+  it("can include the year", () => {
+    expect(formatShortDate("2025-10-21", true)).toBe("Oct 21, 2025");
+  });
+
+  it("doesn't slip to the previous day in other time zones", () => {
+    expect(formatShortDate("2026-01-01")).toBe("Jan 1");
   });
 });

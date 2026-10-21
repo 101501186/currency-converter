@@ -28,3 +28,14 @@ export function formatRate(rate: number): string {
     rate >= 1 ? { maximumFractionDigits: 4 } : { maximumSignificantDigits: 4 },
   ).format(rate);
 }
+
+// Show a "YYYY-MM-DD" date as e.g. "Oct 14" or, with the year, "Oct 14, 2025".
+// timeZone "UTC" stops it showing the day before in some parts of the world
+export function formatShortDate(date: string, withYear = false): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: withYear ? "numeric" : undefined,
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
