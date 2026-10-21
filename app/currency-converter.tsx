@@ -14,17 +14,20 @@ import {
   fieldErrorClass,
   labelClass,
 } from "./lib/styles";
+import RateHistory from "./rate-history";
 
 // Props: the values this component receives from page.tsx
 type CurrencyConverterProps = {
   rates: ExchangeRates;
   currencies: Currency[];
+  historyCurrencies: string[];
   updatedAt: string;
 };
 
 export default function CurrencyConverter({
   rates,
   currencies,
+  historyCurrencies,
   updatedAt,
 }: CurrencyConverterProps) {
   // State: values the page remembers and updates when they change
@@ -188,6 +191,12 @@ export default function CurrencyConverter({
           </a>
         </p>
       </div>
+
+      <RateHistory
+        fromCurrency={fromCurrency}
+        toCurrency={toCurrency}
+        historyCurrencies={historyCurrencies}
+      />
 
       <CompareCard
         amount={amountCheck.ok ? amountCheck.value : null}
